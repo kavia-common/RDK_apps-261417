@@ -143,7 +143,7 @@ export default class Network {
 
   setDefaultInterface(interfaceName = "ETHERNET", persist = true) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'setDefaultInterface', {"interface": interfaceName, "persist": persist}).then(result => {
+      this._thunder.call(this.callsign, 'setDefaultInterface', { "interface": interfaceName, "persist": persist }).then(result => {
         this.INFO(this.callsign + "[setDefaultInterface] result: " + result)
         resolve(result.success)
       }).catch(err => {
@@ -155,7 +155,7 @@ export default class Network {
 
   getSTBIPFamily(family = "AF_INET") {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'getSTBIPFamily', {"family": family}).then(result => {
+      this._thunder.call(this.callsign, 'getSTBIPFamily', { "family": family }).then(result => {
         this.INFO(this.callsign + "[getSTBIPFamily] result: " + result)
         if (result.success) { resolve(result) }
         reject(false);
@@ -172,7 +172,7 @@ export default class Network {
 
   getIPSettings(interfaceName, ipversion = "IPv4") {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'getIPSettings', {"interface": interfaceName, "ipversion": ipversion}).then(result => {
+      this._thunder.call(this.callsign, 'getIPSettings', { "interface": interfaceName, "ipversion": ipversion }).then(result => {
         this.INFO(this.callsign + "[getIPSettings] result: " + result)
         if (result.success) {
           resolve(result);
@@ -220,12 +220,12 @@ export default class Network {
         let header = new Headers();
         header.append('pragma', 'no-cache');
         header.append('cache-control', 'no-cache');
-        fetch("https://example.com/index.html",{method: 'GET',headers: header,}).then(res => {
+        fetch("https://example.com/index.html", { method: 'GET', headers: header, }).then(res => {
           this.INFO(this.callsign + "[isConnectedToInternet] result: " + res)
-          if(res.status >= 200 && res.status <= 300){
+          if (res.status >= 200 && res.status <= 300) {
             console.log("Connected to internet");
             resolve(true)
-          } else{
+          } else {
             console.log("No Internet Available");
             resolve(false)
           }
@@ -235,7 +235,7 @@ export default class Network {
         })
       } else {
         this._thunder.call(this.callsign, 'isConnectedToInternet').then(result => {
-          this.INFO(this.callsign + "[isConnectedToInternet] result: " + result)
+          this.INFO(this.callsign + "[isConnectedToInternet] result: " + JSON.stringify(result))
           if (result.success) resolve(result.connectedToInternet)
           resolve(false)
         }).catch(err => {
@@ -274,7 +274,7 @@ export default class Network {
 
   startConnectivityMonitoring(intervalInSec = 30) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'startConnectivityMonitoring', {"interval": intervalInSec}).then(result => {
+      this._thunder.call(this.callsign, 'startConnectivityMonitoring', { "interval": intervalInSec }).then(result => {
         this.INFO(this.callsign + "[startConnectivityMonitoring] result: " + result)
         resolve(result.success)
       }).catch(err => {
@@ -298,7 +298,7 @@ export default class Network {
 
   isInterfaceEnabled(interfaceName = "WIFI") {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'isInterfaceEnabled', {"interface": interfaceName}).then(result => {
+      this._thunder.call(this.callsign, 'isInterfaceEnabled', { "interface": interfaceName }).then(result => {
         this.INFO(this.callsign + "[isInterfaceEnabled] result: " + result)
         if (result.success) resolve(result.enabled)
         resolve(false)
@@ -311,7 +311,7 @@ export default class Network {
 
   ping(endpoint = "8.8.8.8", packets = 10, guid = "2c6ff543-d929-4be4-a0d8-9abae2ca7471") {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'ping', {"endpoint": endpoint, "packets": packets, "guid": guid}).then(result => {
+      this._thunder.call(this.callsign, 'ping', { "endpoint": endpoint, "packets": packets, "guid": guid }).then(result => {
         this.INFO(this.callsign + "[ping] result: " + result)
         if (result.success) resolve(result)
         resolve(false)
@@ -324,7 +324,7 @@ export default class Network {
 
   pingNamedEndpoint(endpointName = "CMTS", packets = 15, guid = "2c6ff543-d929-4be4-a0d8-9abae2ca7471") {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'pingNamedEndpoint', {"endpointName": endpointName, "packets": packets, "guid": guid}).then(result => {
+      this._thunder.call(this.callsign, 'pingNamedEndpoint', { "endpointName": endpointName, "packets": packets, "guid": guid }).then(result => {
         this.INFO(this.callsign + "[pingNamedEndpoint] result: " + result)
         if (result.success) resolve(result)
         resolve(false)
@@ -337,7 +337,7 @@ export default class Network {
 
   setInterfaceEnabled(interfaceName, enabled = true, persist = true) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'setInterfaceEnabled', {"interface": interfaceName, "enabled": enabled, "persist": persist}).then(result => {
+      this._thunder.call(this.callsign, 'setInterfaceEnabled', { "interface": interfaceName, "enabled": enabled, "persist": persist }).then(result => {
         this.INFO(this.callsign + "[setInterfaceEnabled] result: " + result)
         resolve(result.success)
       }).catch(err => {
@@ -349,7 +349,7 @@ export default class Network {
 
   getPublicIP(iface = "ETHERNET", ipv6 = false) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'getPublicIP', {"iface": iface, "ipv6": ipv6}).then(result => {
+      this._thunder.call(this.callsign, 'getPublicIP', { "iface": iface, "ipv6": ipv6 }).then(result => {
         this.INFO(this.callsign + "[getPublicIP] result: " + result)
         if (result.success) resolve(result.public_ip)
         resolve(false)
@@ -380,7 +380,7 @@ export default class Network {
 
   configurePNI(disableConnectivityTest = true) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'configurePNI', {"disableConnectivityTest": disableConnectivityTest}).then(result => {
+      this._thunder.call(this.callsign, 'configurePNI', { "disableConnectivityTest": disableConnectivityTest }).then(result => {
         this.INFO(this.callsign + "[configurePNI] result: " + result)
         resolve(result.success)
       }).catch(err => {
@@ -392,7 +392,7 @@ export default class Network {
 
   trace(endpoint = "8.8.8.8", packets = 15) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'trace', {"disableConnectivityTest": disableConnectivityTest}).then(result => {
+      this._thunder.call(this.callsign, 'trace', { "disableConnectivityTest": disableConnectivityTest }).then(result => {
         this.INFO(this.callsign + "[trace] result: " + result)
         if (result.success) resolve(result)
         reject(false)
@@ -405,7 +405,7 @@ export default class Network {
 
   traceNamedEndpoint(endpointName = "CMTS", packets = 15) {
     return new Promise((resolve, reject) => {
-      this._thunder.call(this.callsign, 'trace', {"endpointName": endpointName, "packets": packets}).then(result => {
+      this._thunder.call(this.callsign, 'trace', { "endpointName": endpointName, "packets": packets }).then(result => {
         this.INFO(this.callsign + "[traceNamedEndpoint] result: " + result)
         if (result.success) resolve(result)
         reject(false)
