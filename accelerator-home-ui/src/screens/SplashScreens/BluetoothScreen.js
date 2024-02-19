@@ -17,7 +17,7 @@
  * limitations under the License.
  **/
 
-import { Lightning, Registry, Router, Utils, Language } from '@lightningjs/sdk'
+import { Lightning, Registry, Router, Utils, Language, Settings } from '@lightningjs/sdk'
 import { CONFIG } from '../../Config/Config'
 import AppApi from '../../api/AppApi';
 import BluetoothApi from '../../api/BluetoothApi';
@@ -26,12 +26,7 @@ import RCApi from '../../api/RemoteControl';
 
 var appApi = new AppApi();
 var bluetoothApi = new BluetoothApi();
-const config = {
-    host: '127.0.0.1',
-    port: 9998,
-    default: 1,
-}
-const _thunder = ThunderJS(config)
+const _thunder = ThunderJS(CONFIG.thunderConfig)
 
 export default class BluetoothScreen extends Lightning.Component {
     static _template() {

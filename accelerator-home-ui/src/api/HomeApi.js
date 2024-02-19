@@ -17,7 +17,7 @@
  * limitations under the License.
  **/
 import { Storage } from "@lightningjs/sdk";
-import NetworkApi from "../api/NetworkApi";
+import Network from "../api/NetworkApi";
 import AppApi from "./AppApi";
 import { appListInfo } from "./../../static/data/AppListInfo.js";
 import { tvShowsInfo } from "./../../static/data/TvShowsInfo.js";
@@ -39,16 +39,12 @@ let partnerApps = [];
 let IpAddress1 = "";
 let IpAddress2 = "";
 
-let networkApi = new NetworkApi();
-networkApi
-  .getStbIp()
-  .then((ip) => {
-    IpAddress1 = ip;
-    Storage.set("ipAddress", IpAddress1);
-  })
-  .catch(() => {
-    Storage.set("ipAddress", null);
-  });
+Network.get().getStbIp().then((ip) => {
+  IpAddress1 = ip;
+  Storage.set("ipAddress", IpAddress1);
+}).catch(() => {
+  Storage.set("ipAddress", null);
+});
 
 let appApi = new AppApi();
 appApi.getIP().then((ip) => {
@@ -64,7 +60,7 @@ export default class HomeApi {
    */
   getAppListInfo() {
     let appsMetaData = appListInfo;
-    return JSON.parse(JSON.stringify(appsMetaData)) ;
+    return JSON.parse(JSON.stringify(appsMetaData));
   }
 
   /**
@@ -166,13 +162,9 @@ export default class HomeApi {
   getMovieSubscriptions(id) {
     return new Promise((resolve, reject) => {
       appApi.fetchApiKey().then((res) => {
-        // console.log("Key is: ", res);
-        // console.log("tmsID is :", id);
         try {
-          fetch(
-            "http://feeds.tmsapi.com/v2/movies/" + id + ".xml?api_key=" + res
-          )
-            .then((response) => response.text())
+          fetch("http://feeds.tmsapi.com/v2/movies/" + id + ".xml?api_key=" + res)
+            .then(response => response.text())
             .then((res) => {
               resolve(xml2json(res));
             });
@@ -226,42 +218,42 @@ export default class HomeApi {
     });
   }
   async checkChannelComapatability(items) {
-    for(let i = 0; i < items.length; i++) {
+    for (let i = 0; i < items.length; i++) {
       let callsign = null
-      if(items[i].dvburi === "OTT"){
-      callsign = items[i].callsign
-      if(items[i].callsign === "YouTube" || items[i].callsign === "YouTubeTV" || items[i].callsign === "YouTubeKids"){
-        callsign = "Cobalt"
+      if (items[i].dvburi === "OTT") {
+        callsign = items[i].callsign
+        if (items[i].callsign === "YouTube" || items[i].callsign === "YouTubeTV" || items[i].callsign === "YouTubeKids") {
+          callsign = "Cobalt"
+        }
+        await appApi.getPluginStatus(callsign).then(res => {
+        }).catch(err => {
+          console.log("Error:", err)
+          items.splice(i, 1)
+          i--
+        })
       }
-      await appApi.getPluginStatus(callsign).then(res => {
-      }).catch(err => {
-        console.log("Error:",err)
-        items.splice(i,1)
-        i--
-      })
     }
+    return items
   }
-  return items
-  }
-  async checkAppCompatability (items)  {
-    for(let i=0;i<items.length;i++) {
+  async checkAppCompatability(items) {
+    for (let i = 0; i < items.length; i++) {
 
       let callsign = items[i].applicationType
-        if(items[i].applicationType !== '') {
-          if ((items[i].applicationType === "FireboltApp") && (Storage.get("selfClientName") === "FireboltMainApp-refui")) {
-            callsign = "HtmlApp";
-          }
-          else if(items[i].applicationType === "YouTube" || items[i].applicationType === "YouTubeTV" || items[i].applicationType === "YouTubeKids") {
-            callsign = "Cobalt"
-            }
+      if (items[i].applicationType !== '') {
+        if ((items[i].applicationType === "FireboltApp") && (Storage.get("selfClientName") === "FireboltMainApp-refui")) {
+          callsign = "HtmlApp";
+        }
+        else if (items[i].applicationType === "YouTube" || items[i].applicationType === "YouTubeTV" || items[i].applicationType === "YouTubeKids") {
+          callsign = "Cobalt"
+        }
         await appApi.getPluginStatus(callsign).then(res => {
-                }).catch(err => {
-                    console.log("Error:",err)
-                    items.splice(i,1)
-                    i--
-                  })
-            }
+        }).catch(err => {
+          console.log("Error:", err)
+          items.splice(i, 1)
+          i--
+        })
+      }
+    }
+    return items
   }
-      return items
-     }
-  }
+}

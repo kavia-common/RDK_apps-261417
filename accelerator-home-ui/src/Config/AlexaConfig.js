@@ -21,9 +21,9 @@
 //app/shortcuts identifier and callsign map
 export const AlexaLauncherKeyMap = {
     "amzn1.alexa-ask-target.app.70045": {
-      "name": "YouTube",
-      "callsign": "YouTube",
-      "url": "",
+        "name": "YouTube",
+        "callsign": "YouTube",
+        "url": "",
     },
     "amzn1.alexa-ask-target.app.50623": {
         "name": "YouTubeTV",
@@ -34,11 +34,6 @@ export const AlexaLauncherKeyMap = {
         "name": "YouTubeKids",
         "callsign": "YouTubeKids",
         "url": "",
-    },
-    "amzn1.alexa-ask-target.app.58952": {
-      "name": "CNN go",
-      "callsign": "LightningApp",
-      "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.CNN",
     },
     "amzn1.alexa-ask-target.app.72095": {
         "name": "Prime Video",
@@ -71,56 +66,6 @@ export const AlexaLauncherKeyMap = {
         "name": "Amazon Music",
         "callsign": "SmartScreen",
         "url": "",
-    },
-    "amzn1.alexa-ask-target.app.96247": {
-        "name": "The Weather Network",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.WeatherNetwork",
-    },
-    "amzn1.alexa-ask-target.app.48144": {
-        "name": "Euronews",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.Euronews",
-    },
-    "amzn1.alexa-ask-target.app.54002": {
-        "name": "AccuWeather - Weather for Life",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.AccuWeather",
-    },
-    "amzn1.alexa-ask-target.app.58518": {
-        "name": "Al Jazeera",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.Aljazeera",
-    },
-    "amzn1.alexa-ask-target.app.41915": {
-        "name": "Radioline",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.Radioline",
-    },
-    "amzn1.alexa-ask-target.app.45441": {
-        "name": "Wallstreet Journal",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.WallStreetJournal",
-    },
-    "amzn1.alexa-ask-target.app.47328": {
-        "name": "Radio by MyTuner",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.appgeneration.mytuner",
-    },
-    "amzn1.alexa-ask-target.app.79431": {
-        "name": "Tastemade TV",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.metrological.app.Tastemade",
-    },
-    "amzn1.alexa-ask-target.app.16283": {
-        "name": "Bloomberg TV+",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.bloomberg.metrological.x1",
-    },
-    "amzn1.alexa-ask-target.app.79143": {
-        "name": "Free Games by PlayWorks",
-        "callsign": "LightningApp",
-        "url": "https://widgets.metrological.com/lightning/rdk/d431ce8577be56e82630650bf701c57d#app:com.playworks.pwkids",
     },
     //shortcuts
     "amzn1.alexa-ask-target.shortcut.33122": {
@@ -194,7 +139,7 @@ export const AlexaLauncherKeyMap = {
 };
 
 export const errorPayload = {
-    "msgPayload":{
+    "msgPayload": {
         "event": {
             "header": {
                 "namespace": "Alexa",
@@ -203,7 +148,7 @@ export const errorPayload = {
                 "correlationToken": "Opaque correlation token that matches the request",
                 "payloadVersion": "3"
             },
-            "endpoint":{
+            "endpoint": {
                 "endpointId": "Endpoint ID"
             },
             "payload": {
@@ -234,16 +179,16 @@ export const ApplicationStateReporter = {
     "msgPayload": {
         "event": {
             "header": {
-                "namespace":"Alexa.ApplicationStateReporter",
-                "name":"ForegroundApplication",
+                "namespace": "Alexa.ApplicationStateReporter",
+                "name": "ForegroundApplication",
                 "value": {
                     "foregroundApplication": {
-                        "id":"amzn1.alexa-ask-target.app.70045",
-                        "version":"1",
-                        "type":"vsk",
+                        "id": "amzn1.alexa-ask-target.shortcut.33122",
+                        "version": "1",
+                        "type": "vsk",
                         "metadata": {
-                            "categories":["OTHER"],
-                            "isVisible":true,
+                            "categories": ["OTHER"],
+                            "isVisible": true,
                             "isHome": true
                         }
                     }

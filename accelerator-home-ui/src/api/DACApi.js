@@ -30,10 +30,7 @@ function thunderJS() {
   if (thunder)
     return thunder
 
-  thunder = ThunderJS({
-    host: window.location.hostname,
-    port: '9998'
-  })
+  thunder = ThunderJS(CONFIG.thunderConfig)
   return thunder
 }
 
@@ -269,16 +266,16 @@ export const startDACApp = async (app) => {
           if (!result.success) {
             return false;
           } else if (result.success) {
-            if (Storage.get("applicationType") === "") {
-              thunder.call('org.rdk.RDKShell', 'setVisibility', { "client": "ResidentApp", "visible": false })
+            if (Storage.get("applicationType") === Storage.get("selfClientName")) {
+              thunder.call('org.rdk.RDKShell', 'setVisibility', { "client": Storage.get("selfClientName"), "visible": false })
             }
           }
         })
       }
     })
   } else if (result.success) {
-    if (Storage.get("applicationType") === "") {
-      thunder.call('org.rdk.RDKShell', 'setVisibility', { "client": "ResidentApp", "visible": false })
+    if (Storage.get("applicationType") === Storage.get("selfClientName")) {
+      thunder.call('org.rdk.RDKShell', 'setVisibility', { "client": Storage.get("selfClientName"), "visible": false })
     }
   } else {
     // Nothing to do here.
@@ -349,8 +346,9 @@ export const getAppCatalogInfo = async () => {
     } else {
       let asms = await getAsmsUrlObj()
       let myHeaders = new Headers();
-      myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
-
+      if ((asms.password !== null) && (asms.username !== null)) {
+        myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+      }
       let requestOptions = {
         method: 'GET',
         headers: myHeaders,
@@ -372,8 +370,9 @@ export const getAppCatalogInfo = async () => {
     console.log("DACApi Using new getMetadata API.")
     let asms = await getAsmsUrlObj()
     let myHeaders = new Headers();
-    myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
-
+    if ((asms.password !== null) && (asms.username !== null)) {
+      myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+    }
     let requestOptions = {
       method: 'GET',
       headers: myHeaders,
@@ -457,7 +456,9 @@ export const fetchAppIcon = async (id, version) => {
       //code temporarily added based on new api implementation
       let asms = await getAsmsUrlObj()
       let myHeaders = new Headers();
-      myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+      if ((asms.password !== null) && (asms.username !== null)) {
+        myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+      }
 
       let requestOptions = {
         method: 'GET',
@@ -483,7 +484,9 @@ export const fetchAppIcon = async (id, version) => {
     //code temporarily added based on new api implementation
     let asms = await getAsmsUrlObj()
     let myHeaders = new Headers();
-    myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+    if ((asms.password !== null) && (asms.username !== null)) {
+      myHeaders.append("Authorization", "Basic " + btoa(asms.username + ':' + asms.password));
+    }
 
     let requestOptions = {
       method: 'GET',
@@ -567,8 +570,9 @@ export const fetchAppUrl = async (id, version) => {
       //code temporarily added based on new api implementation
       let asms = await getAsmsUrlObj()
       let myHeaders = new Headers();
-      myHeaders.append("Authorization", "Basic " + btoa(asms.username + ":" + asms.password));
-
+      if ((asms.password !== null) && (asms.username !== null)) {
+        myHeaders.append("Authorization", "Basic " + btoa(asms.username + ":" + asms.password));
+      }
       let requestOptions = {
         method: 'GET',
         headers: myHeaders,
@@ -602,21 +606,26 @@ export const getMetadata = async () => {
 }
 
 export const getAsmsUrlObj = async () => {
-  let asmsUrl = null, username = null, password = null
-  let metadata = await getMetadata();
-  await fetch(metadata.configUrl).then(response => response.json())
-    .then(result => {
-      if (result.hasOwnProperty("appstore-catalog")) {
-        asmsUrl = result["appstore-catalog"].url + "/apps";
-        username = result["appstore-catalog"].authentication.user;
-        password = result["appstore-catalog"].authentication.password;
-      } else {
-        console.error("getAsmsUrlObj Don't have ASMS URL")
-      }
-    }).catch(err => {
-      console.error("getAsmsUrlObj FETCH error: ", err);
-    });
-  return { url: asmsUrl, username: username, password: password }
+  try {
+    let metadata = await getMetadata();
+    let response = await fetch(metadata.configUrl);
+    let result = await response.json();
+
+    if (result.hasOwnProperty("appstore-catalog")) {
+      const appstoreCatalog = result['appstore-catalog'];
+      const asmsUrl = appstoreCatalog.url + "/apps" || null;
+      const authentication = appstoreCatalog.authentication || {};
+      const username = authentication.user || null;
+      const password = authentication.password || null;
+      return { url: asmsUrl, username: username, password: password };
+    } else {
+      console.error("getAsmsUrlObj: Don't have ASMS URL");
+      throw new Error('getAsmsUrlObj: Failed to parse data');
+    }
+  } catch (err) {
+    console.error("getAsmsUrlObj FETCH error: ", err);
+    throw new Error('getAsmsUrlObj: Failed to parse data: ' + err);
+  }
 }
 
 export const getFirmareVer = async () => {

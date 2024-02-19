@@ -300,17 +300,12 @@ export default class MainView extends Lightning.Component {
     this.inputSelect = false //false by default
     this.settingsScreen = false
     this.indexVal = 0
-    const config = {
-      host: '127.0.0.1',
-      port: 9998,
-      default: 1,
-    };
     this.usbApi = new UsbApi();
     this.homeApi = new HomeApi();
     this.xcastApi = new XcastApi();
     this.hdmiApi = new HDMIApi()
     this.appApi = new AppApi()
-    let thunder = ThunderJS(config);
+    let thunder = ThunderJS(CONFIG.thunderConfig);
 
     // for initially showing/hiding usb icon
 
@@ -449,14 +444,13 @@ export default class MainView extends Lightning.Component {
       return listener;
     }
 
-    thunder.on('org.rdk.Network.1', 'onIPAddressStatusChanged', notification => {
+    Network.get()._thunder.on('org.rdk.Network.1', 'onIPAddressStatusChanged', notification => {
       console.log('IP ADDRESS changed', JSON.stringify(notification))
       if (notification.status === 'ACQUIRED') {
         Storage.set('ipAddress', notification.ip4Address)
         metroApps = this.homeApi.getOnlineMetroApps()
       } else {
         Storage.set('ipAddress', null)
-        //this.metroApps = this.homeApi.getMetroInfo()
       }
     })
 
@@ -510,7 +504,6 @@ export default class MainView extends Lightning.Component {
   _firstEnable() {
     console.timeEnd('PerformanceTest')
     console.log('Mainview Screen timer end - ', new Date().toUTCString())
-    this.networkApi = new Network();
     this.internetConnectivity = false;
   }
 
@@ -834,6 +827,7 @@ export default class MainView extends Lightning.Component {
           Router.focusWidget('Menu')
         }
         async _handleEnter() {
+          if (Router.isNavigating()) return;
           let applicationType = this.tag('AppList').items[this.tag('AppList').index].data.applicationType;
           let uri = this.tag('AppList').items[this.tag('AppList').index].data.uri;
           let appIdentifier = this.tag('AppList').items[this.tag('AppList').index].data.appIdentifier;
@@ -895,6 +889,7 @@ export default class MainView extends Lightning.Component {
           }
         }
         async _handleEnter() {
+          if (Router.isNavigating()) return;
           let applicationType = this.tag('MetroApps').items[this.tag('MetroApps').index].data.applicationType;
           let appIdentifier = this.tag('MetroApps').items[this.tag('MetroApps').index].data.appIdentifier;
           let params = {
@@ -947,8 +942,9 @@ export default class MainView extends Lightning.Component {
           //}
         }
         async _handleEnter() {
+          if (Router.isNavigating()) return;
           try {
-            this.internetConnectivity = await this.networkApi.isConnectedToInternet();
+            this.internetConnectivity = await Network.get().isConnectedToInternet();
           } catch {
             this.internetConnectivity = false
           }
@@ -1020,6 +1016,7 @@ export default class MainView extends Lightning.Component {
           }
         }
         async _handleEnter() {
+          if (Router.isNavigating()) return;
           let applicationType = this.tag('ShowcaseApps').items[this.tag('ShowcaseApps').index].data.applicationType;
           let appIdentifier = this.tag('ShowcaseApps').items[this.tag('ShowcaseApps').index].data.appIdentifier;
           let appId = this.tag('ShowcaseApps').items[this.tag('ShowcaseApps').index].data.appId;
@@ -1081,6 +1078,7 @@ export default class MainView extends Lightning.Component {
           }
         }
         async _handleEnter() {
+          if (Router.isNavigating()) return;
           let applicationType = this.tag('UsbApps').items[this.tag('UsbApps').index].data.applicationType;
           let params = {
             url: this.tag('UsbApps').items[this.tag('UsbApps').index].data.uri,

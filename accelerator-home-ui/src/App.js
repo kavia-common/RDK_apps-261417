@@ -48,14 +48,9 @@ import AckChallengeProvider from './api/firebolt/provider/AckChallengeProvider';
 import KeyboardUIProvider from './api/firebolt/provider/KeyboardUIProvider';
 import { AcknowledgeChallenge, Keyboard, PinChallenge } from '@firebolt-js/manage-sdk'
 
-const config = {
-  host: '127.0.0.1',
-  port: 9998,
-  default: 1,
-};
 var powerState = 'ON';
 var AlexaAudioplayerActive = false;
-var thunder = ThunderJS(config);
+var thunder = ThunderJS(CONFIG.thunderConfig);
 var appApi = new AppApi();
 var dtvApi = new DTVApi();
 var hdmiApi = new HDMIApi()
@@ -65,6 +60,17 @@ var voiceApi = new VoiceApi();
 
 
 export default class App extends Router.App {
+  _handleAppClose() {
+    console.error("_handleAppClose triggered.");
+    this.toggleExitDialog().then((confirmed) => {
+      console.error("_handleAppClose triggered should not reach here.");
+      // RefUI is not supposed to exit. Prevent that control.
+      if (confirmed) {
+        console.error("_handleAppClose calling closeApp; should not reach here.");
+        this.application.closeApp();
+      }
+    });
+  }
   static getFonts() {
     return [{ family: CONFIG.language.font, url: Utils.asset('fonts/' + CONFIG.language.fontSrc) }];
   }
@@ -75,7 +81,9 @@ export default class App extends Router.App {
       console.log("window.__firebolt.endpoint ", JSON.stringify(window.__firebolt.endpoint));
       Storage.set("selfClientName", "FireboltMainApp-refui");
     }
-    console.log("selfClientName:", Storage.get("selfClientName"))
+    console.log("selfClientName:", Storage.get("selfClientName"));
+    Storage.set("applicationType", Storage.get("selfClientName"));
+    console.log("UI init tracked top most app:", Storage.get("applicationType"));
     Router.startRouter(routes, this);
     Storage.set("ResolutionChangeInProgress", false);
     document.onkeydown = e => {
@@ -176,7 +184,7 @@ export default class App extends Router.App {
       return true
     }
     else if (key.keyCode == Keymap.Inputs_Shortcut && !Router.isNavigating()) { //for inputs overlay
-      if (Storage.get("applicationType") !== "") {
+      if (Storage.get("applicationType") !== Storage.get("selfClientName")) {
         if (Router.getActiveHash() === "tv-overlay/inputs") {
           Router.reload();
         } else {
@@ -208,7 +216,7 @@ export default class App extends Router.App {
       return true
     }
     else if (key.keyCode == Keymap.Picture_Setting_Shortcut && !Router.isNavigating()) { //for video settings overlay
-      if (Storage.get("applicationType") !== "") {
+      if (Storage.get("applicationType") !== Storage.get("selfClientName")) {
         if (Router.getActiveHash() === "tv-overlay/settings") {
           Router.reload();
         } else {
@@ -241,7 +249,7 @@ export default class App extends Router.App {
     }
     else if (key.keyCode == Keymap.Settings_Shortcut && !Router.isNavigating()) {
       console.log(`settings shortcut`)
-      if (Storage.get("applicationType") === "") { //launch settings overlay/page depending on the current route.
+      if (Storage.get("applicationType") === Storage.get("selfClientName")) { //launch settings overlay/page depending on the current route.
         if (Router.getActiveHash() === "player" || Router.getActiveHash() === "dtvplayer" || Router.getActiveHash() === "usb/player") { //player supports settings overlay, so launch it as overlay
           if (Router.getActiveWidget() && Router.getActiveWidget().__ref === "SettingsOverlay") { //currently focused on settings overlay, so hide it
             Router.focusPage();
@@ -262,15 +270,15 @@ export default class App extends Router.App {
             appApi.setVisibility(currentApp, true)
           }
           else { //launch the settings overlay
-            appApi.zorder("ResidentApp")
-            appApi.setFocus("ResidentApp")
-            appApi.setVisibility("ResidentApp", true)
+            appApi.zorder(Storage.get("selfClientName"))
+            appApi.setFocus(Storage.get("selfClientName"))
+            appApi.setVisibility(Storage.get("selfClientName"), true)
             Router.focusWidget('SettingsOverlay');
           }
         } else { //if on some other route while on an application, route to applauncher before launching the settings overlay
-          appApi.zorder("ResidentApp")
-          appApi.setFocus("ResidentApp")
-          appApi.setVisibility("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.setFocus(Storage.get("selfClientName"))
+          appApi.setVisibility(Storage.get("selfClientName"), true)
           Router.navigate("applauncher");
           Router.focusWidget('SettingsOverlay');
         }
@@ -278,7 +286,7 @@ export default class App extends Router.App {
       return true;
     }
     else if (key.keyCode == Keymap.Guide_Shortcut && !Router.isNavigating()) {
-      Router.navigate('epg')
+      this.jumpToRoute("epg"); //method to exit the current app(if any) and route to home screen
       return true
     }
     else if (key.keyCode == Keymap.Amazon && !Router.isNavigating()) {
@@ -312,7 +320,7 @@ export default class App extends Router.App {
       return true
     }
     else if (key.keyCode == Keymap.AppCarousel && !Router.isNavigating()) {
-      if (Storage.get("applicationType") === "") { // if resident app is on focus
+      if (Storage.get("applicationType") === Storage.get("selfClientName")) { // if resident app is on focus
         if (Router.getActiveHash() === "menu") {
           return true;
         }
@@ -326,21 +334,20 @@ export default class App extends Router.App {
         if (Router.getActiveHash() === "applauncher") { //if route is applauncher just focus the overlay widget
           if (Router.getActiveWidget() && Router.getActiveWidget().__ref === "AppCarousel") { //currently focused on settings overlay, so hide it
             Router.focusPage();
-            let currentApp = Storage.get("applicationType")
-            appApi.zorder(currentApp)
-            appApi.setFocus(currentApp)
-            appApi.setVisibility(currentApp, true)
+            appApi.zorder(Storage.get("applicationType"))
+            appApi.setFocus(Storage.get("applicationType"))
+            appApi.setVisibility(Storage.get("applicationType"), true)
           }
           else { //launch the settings overlay
-            appApi.zorder("ResidentApp")
-            appApi.setFocus("ResidentApp")
-            appApi.setVisibility("ResidentApp", true)
+            appApi.zorder(Storage.get("selfClientName"))
+            appApi.setFocus(Storage.get("selfClientName"))
+            appApi.setVisibility(Storage.get("selfClientName"), true)
             Router.focusWidget('AppCarousel');
           }
         } else { //if on some other route while on an application, route to applauncher before launching the settings overlay
-          appApi.zorder("ResidentApp")
-          appApi.setFocus("ResidentApp")
-          appApi.setVisibility("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.setFocus(Storage.get("selfClientName"))
+          appApi.setVisibility(Storage.get("selfClientName"), true)
           Router.navigate("applauncher");
           Router.focusWidget('AppCarousel');
         }
@@ -379,57 +386,57 @@ export default class App extends Router.App {
       })
       return true
     } else if (key.keyCode === Keymap.AudioVolumeMute && !Router.isNavigating()) {
-      if (Storage.get('applicationType') === '') {
+      if (Storage.get("applicationType") === Storage.get("selfClientName")) {
         this.tag("Volume").onVolumeMute();
       } else {
         console.log("muting on some app")
         if (Router.getActiveHash() === "applauncher") {
           console.log("muting on some app while route is app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           this.tag("Volume").onVolumeMute();
         } else {
           console.log("muting on some app while route is NOT app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           Router.navigate("applauncher");
           this.tag("Volume").onVolumeMute();
         }
       }
       return true
     } else if (key.keyCode == Keymap.AudioVolumeUp && !Router.isNavigating()) {
-      if (Storage.get('applicationType') === '') {
+      if (Storage.get("applicationType") === Storage.get("selfClientName")) {
         this.tag("Volume").onVolumeKeyUp();
       } else {
         console.log("muting on some app")
         if (Router.getActiveHash() === "applauncher") {
           console.log("muting on some app while route is app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           this.tag("Volume").onVolumeKeyUp();
         } else {
           console.log("muting on some app while route is NOT app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           Router.navigate("applauncher");
           this.tag("Volume").onVolumeKeyUp();
         }
       }
       return true
     } else if (key.keyCode == Keymap.AudioVolumeDown && !Router.isNavigating()) {
-      if (Storage.get('applicationType') === '') {
+      if (Storage.get("applicationType") === Storage.get("selfClientName")) {
         this.tag("Volume").onVolumeKeyDown();
       } else {
         console.log("muting on some app")
         if (Router.getActiveHash() === "applauncher") {
           console.log("muting on some app while route is app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           this.tag("Volume").onVolumeKeyDown();
         } else {
           console.log("muting on some app while route is NOT app launcher")
-          appApi.zorder("ResidentApp")
-          appApi.visible("ResidentApp", true)
+          appApi.zorder(Storage.get("selfClientName"))
+          appApi.visible(Storage.get("selfClientName"), true)
           Router.navigate("applauncher");
           this.tag("Volume").onVolumeKeyDown();
         }
@@ -507,6 +514,9 @@ export default class App extends Router.App {
     if (!availableLanguages.includes(localStorage.getItem('Language'))) {
       localStorage.setItem('Language', 'English')
     }
+    keyIntercept(Storage.get("selfClientName")).catch(err => {
+      console.error("App _init keyIntercept err:", JSON.stringify(err));
+    });
     this.userInactivity();
     FireBoltApi.get().deviceinfo.gettype()
     FireBoltApi.get().lifecycle.ready()
@@ -514,7 +524,11 @@ export default class App extends Router.App {
     FireBoltApi.get().lifecycle.registerEvent('foreground', value => {
       console.log("FireBoltApi[foreground] value:" + JSON.stringify(value) + ", launchResidentApp with:" + JSON.stringify(Storage.get("selfClientName")));
       // Ripple launches refui with this rdkshell client name.
-      appApi.launchResidentApp(Storage.get("selfClientName"));
+      appApi.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+        if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+          AlexaApi.get().reportApplicationState("menu", true);
+        }
+      });
     })
     FireBoltApi.get().lifecycle.registerEvent('background', value => {
       // Ripple changed app states; it will be a 'FireboltApp'
@@ -629,8 +643,6 @@ export default class App extends Router.App {
       }
     })
 
-    keyIntercept(Storage.get("selfClientName"))
-
     thunder.on('Controller.1', 'all', noti => {
       console.log("App controller notification:", noti)
       if ((noti.data.url && noti.data.url.slice(-5) === "#boot") || (noti.data.httpstatus && noti.data.httpstatus != 200 && noti.data.httpstatus != -1)) { // to exit metro apps by pressing back key & to auto exit webapp if httpstatus is not 200
@@ -662,6 +674,99 @@ export default class App extends Router.App {
         params = null;
       }
     })
+
+    thunder.on('org.rdk.RDKShell', 'onApplicationActivated', data => {
+      console.warn("[RDKSHELLEVT] onApplicationActivated:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationConnected', data => {
+      console.warn("[RDKSHELLEVT] onApplicationConnected:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationDisconnected', data => {
+      console.warn("[RDKSHELLEVT] onApplicationDisconnected:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationFirstFrame', data => {
+      console.warn("[RDKSHELLEVT] onApplicationFirstFrame:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationLaunched', data => {
+      console.warn("[RDKSHELLEVT] onApplicationLaunched:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationResumed', data => {
+      console.warn("[RDKSHELLEVT] onApplicationResumed:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationSuspended', data => {
+      console.warn("[RDKSHELLEVT] onApplicationSuspended:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onApplicationTerminated', data => {
+      console.warn("[RDKSHELLEVT] onApplicationTerminated:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onDestroyed', data => {
+      console.warn("[RDKSHELLEVT] onDestroyed:", data);
+      // No need to handle this when UI is in Firebolt compatible mode.
+      if ((Storage.get("applicationType") === data.client)
+        && (Storage.get("selfClientName") === "ResidentApp")) {
+        appApi.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+          if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+            AlexaApi.get().reportApplicationState("menu", true);
+          }
+        });
+      }
+    });
+    thunder.on('org.rdk.RDKShell', 'onLaunched', data => {
+      console.warn("[RDKSHELLEVT] onLaunched:", data);
+      if ((data.launchType === "activate") || (data.launchType === "resume")) {
+        // Change (Tracked TopMost) UI's visibility to false only for other apps.
+        if ((data.client != Storage.get("selfClientName"))
+          && ((Storage.get("applicationType") === "ResidentApp")
+            || (Storage.get("applicationType") === Storage.get("selfClientName")))) {
+          appApi.setVisibility(Storage.get("selfClientName"), false);
+        }
+        if (((Storage.get("applicationType") != "ResidentApp")
+          || (Storage.get("applicationType") != Storage.get("selfClientName")))
+          && (Storage.get("applicationType") != data.client)) {
+          appApi.suspendPremiumApp(Storage.get("applicationType"));
+        }
+        // Assuming launch is followed by moveToFront & setFocus
+        Storage.set("applicationType", data.client);
+        if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+          AlexaApi.get().reportApplicationState(data.client);
+        }
+      } else if (data.launchType === "suspend") {
+        // No need to handle this here when UI is in Firebolt compatible mode.
+        // It will be done at RefUI's 'foreground' event handler.
+        if ((Storage.get("applicationType") === data.client)
+          && (Storage.get("selfClientName") === "ResidentApp")) {
+          appApi.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+            if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+              AlexaApi.get().reportApplicationState("menu", true);
+            }
+          });
+        }
+      }
+    });
+    thunder.on('org.rdk.RDKShell', 'onSuspended', data => {
+      console.warn("[RDKSHELLEVT] onSuspended:", data);
+      // No need to handle this here when UI is in Firebolt compatible mode.
+      if ((Storage.get("applicationType") === data.client)
+        && (Storage.get("selfClientName") === "ResidentApp")) {
+        appApi.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+          if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+            AlexaApi.get().reportApplicationState("menu", true);
+          }
+        });
+      }
+    });
+    thunder.on('org.rdk.RDKShell', 'onWillDestroy', data => {
+      console.warn("[RDKSHELLEVT] onWillDestroy:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onPluginSuspended', data => {
+      console.warn("[RDKSHELLEVT] onPluginSuspended:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onBlur', data => {
+      console.warn("[RDKSHELLEVT] onBlur:", data);
+    });
+    thunder.on('org.rdk.RDKShell', 'onFocus', data => {
+      console.warn("[RDKSHELLEVT] onFocus:", data);
+    });
 
     appApi.getPluginStatus("Cobalt").then(res => {
       /* Loop through YouTube variants and set respective urls. */
@@ -709,15 +814,6 @@ export default class App extends Router.App {
     }).catch(err => {
       console.error("App getPluginStatus Cobalt error: ", err);
     })
-
-    thunder.on('org.rdk.RDKShell', 'onApplicationDisconnected', notification => {
-      console.log("onApplicationDisconnectedNotification: ", JSON.stringify(notification))
-      // DO NOT HANDLE THIS, see RDKUI-474 for details.
-      // if (notification.hasOwnProperty("client") && (Storage.get("applicationType").includes(notification.client))) {
-      //   appApi.exitApp(Storage.get("applicationType"));
-      // }
-    })
-
     //video info change events begin here---------------------
 
     thunder.on('org.rdk.tv.ControlSettings.1', 'videoFormatChanged', notification => {
@@ -765,7 +861,11 @@ export default class App extends Router.App {
         }
         if (notification.callsign === Storage.get("applicationType")) { //only launch residentApp iff notification is from currentApp
           console.log(notification.callsign + " is in: " + notification.state + " state, and application type in Storage is still: " + Storage.get("applicationType") + " calling launchResidentApp")
-          appApi.launchResidentApp(Storage.get("selfClientName"));
+          appApi.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+            if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+              AlexaApi.get().reportApplicationState("menu", true);
+            }
+          });
         }
       }
       if (notification && (notification.callsign === 'org.rdk.HdmiCec_2' && notification.state === 'Activated')) {
@@ -1084,7 +1184,8 @@ export default class App extends Router.App {
               console.log("App enableSmartScreen");
               AlexaApi.get().enableSmartScreen();
             }
-            if ((Router.getActiveHash() === "menu") && (Storage.get("applicationType") === "")) {
+            if ((Router.getActiveHash() === "menu") && (Storage.get("applicationType") === Storage.get("selfClientName"))) {
+              console.log("Arun: check and route to alexa login page");
               if (Router.getActiveHash() != "AlexaLoginScreen" && Router.getActiveHash() != "CodeScreen" && !Router.isNavigating()) {
                 console.log("Routing to Alexa login page")
                 Router.navigate("AlexaLoginScreen")
@@ -1098,9 +1199,13 @@ export default class App extends Router.App {
               Router.navigate("SuccessScreen")
             } else if ((notification.xr_speech_avs.state === "uninitialized") || (notification.xr_speech_avs.state === "authorizing")) {
               AlexaApi.get().setAlexaAuthStatus("AlexaAuthPending")
-            } else if ((notification.xr_speech_avs.state === "unrecoverable error") && (Storage.get("applicationType") === "")) {
+            } else if ((notification.xr_speech_avs.state === "unrecoverable error") && (Storage.get("applicationType") === Storage.get("selfClientName"))) {
               // Could be AUTH token Timeout; refresh it.
-              Router.navigate("FailureScreen")
+              if (Storage.get("setup") === true) {
+                Router.navigate("FailureScreen");
+              } else {
+                Storage.set("alexaOTPReset", true);
+              }
             }
           } else if (notification.xr_speech_avs.state_reporter === "login" && notification.xr_speech_avs.state === "User request to disable Alexa") {
             // https://jira.rdkcentral.com/jira/browse/RDKDEV-746: SDK abstraction layer sends on SKIP button event.
@@ -1123,13 +1228,13 @@ export default class App extends Router.App {
         if ((AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") && notification.xr_speech_avs.state) {
           if (notification.xr_speech_avs.state.guiAPL === "ACTIVATED") {
             AlexaApi.get().displaySmartScreenOverlay();
-            appApi.setFocus(Storage.get("applicationType") === "" ? "ResidentApp" : Storage.get("applicationType"));
+            appApi.setFocus(Storage.get("applicationType") === "" ? Storage.get("selfClientName") : Storage.get("applicationType"));
           }
           if (notification.xr_speech_avs.state.dialogUX === "idle" && notification.xr_speech_avs.state.audio === "stopped") {
             console.log("App current AlexaAudioplayerActive state:" + AlexaAudioplayerActive);
             if (AlexaAudioplayerActive && notification.xr_speech_avs.state.guiManager === "DEACTIVATED" || !AlexaAudioplayerActive) {
               AlexaAudioplayerActive = false;
-              appApi.setFocus(Storage.get("applicationType") === "" ? "ResidentApp" : Storage.get("applicationType"));
+              appApi.setFocus(Storage.get("applicationType") === "" ? Storage.get("selfClientName") : Storage.get("applicationType"));
             }
           }
           if (notification.xr_speech_avs.state.dialogUX === "idle" && notification.xr_speech_avs.state.audio === "playing") {
@@ -1184,7 +1289,7 @@ export default class App extends Router.App {
                   // exits the app if any and navigates to the specific route.
                   Storage.set("appSwitchingInProgress", true);
                   this.jumpToRoute(targetRoute);
-                  Storage.set("applicationType", "");
+                  Storage.set("applicationType", Storage.get("selfClientName"));
                   Storage.set("appSwitchingInProgress", false);
                 }
               } else {
@@ -1224,10 +1329,10 @@ export default class App extends Router.App {
                   replacedText = null;
                   appCallsign = null;
                   launchParams = null;
-                } else if (!entityId.length && (Storage.get("applicationType") != "")) {
+                } else if (!entityId.length && (Storage.get("applicationType") != Storage.get("selfClientName"))) {
                   /* give it to current focused app */
                   console.warn("Alexa.RemoteVideoPlayer: " + Storage.get("applicationType") + " is the focued app; need Voice search integration support to it.");
-                } else if (!entityId.length && (Storage.get("applicationType") == "")) {
+                } else if (!entityId.length && (Storage.get("applicationType") == Storage.get("selfClientName"))) {
                   /* Generic global search without a target app; redirect to Youtube as of now. */
                   let replacedText = payload.searchText.transcribed.trim();
                   let appCallsign = AlexaLauncherKeyMap["amzn1.alexa-ask-target.app.70045"].callsign
@@ -1273,7 +1378,7 @@ export default class App extends Router.App {
               AlexaApi.get().displaySmartScreenOverlay(true)
               AlexaAudioplayerActive = true;
               console.log("App AudioPlayer: Suspending the current app:'" + Storage.get("applicationType") + "'");
-              if (Storage.get("applicationType") != "") {
+              if (Storage.get("applicationType") != Storage.get("selfClientName")) {
                 appApi.exitApp(Storage.get("applicationType"));
               }
             }
@@ -1416,15 +1521,15 @@ export default class App extends Router.App {
         appApi.suspendPremiumApp("Netflix").then((res) => {
           Router.navigate(Storage.get("lastVisitedRoute"));
           thunder.call("org.rdk.RDKShell", "setFocus", {
-            client: "ResidentApp",
+            client: Storage.get("selfClientName"),
           });
           thunder.call("org.rdk.RDKShell", "setVisibility", {
-            client: "ResidentApp",
+            client: Storage.get("selfClientName"),
             visible: true,
           });
           thunder.call("org.rdk.RDKShell", "moveToFront", {
-            client: "ResidentApp",
-            callsign: "ResidentApp",
+            client: Storage.get("selfClientName"),
+            callsign: Storage.get("selfClientName"),
           });
           if (res) {
             let params = { applicationName: "NetflixApp", state: "suspended" };
@@ -1682,7 +1787,7 @@ export default class App extends Router.App {
           console.log(`activated the rdk shell plugin trying to set the inactivity listener; res = ${JSON.stringify(res)}`);
           thunder.on("org.rdk.RDKShell.1", "onUserInactivity", notification => {
             console.log(`user was inactive`);
-            if (powerState === "ON" && Storage.get('applicationType') == '') {
+            if (powerState === "ON" && (Storage.get("applicationType") === Storage.get("selfClientName"))) {
               this.standby("STANDBY");
             }
           }, err => {
@@ -1745,9 +1850,9 @@ export default class App extends Router.App {
   }
 
   jumpToRoute(route) {
-    if (Storage.get('applicationType') != '') {
+    if (Storage.get("applicationType") != Storage.get("selfClientName")) {
       appApi.exitApp(Storage.get('applicationType')).catch(err => {
-        console.log(err)
+        console.log("jumpToRoute err: " + err)
       });
       Storage.set("lastVisitedRoute", route);// incase any state change event tries to navigate, it need to be navigated to alexa requested route
       Router.navigate(route);

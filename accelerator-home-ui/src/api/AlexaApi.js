@@ -21,13 +21,9 @@ import { Storage } from '@lightningjs/sdk';
 import { AlexaLauncherKeyMap, errorPayload, PlaybackStateReport, VolumePayload, ApplicationStateReporter } from '../Config/AlexaConfig';
 import VoiceApi from './VoiceApi';
 import AppApi from './AppApi';
+import { CONFIG } from '../Config/Config';
 
-const config = {
-  host: '127.0.0.1',
-  port: 9998,
-  default: 1,
-}
-const thunder = ThunderJS(config)
+const thunder = ThunderJS(CONFIG.thunderConfig)
 let instance = null
 
 export default class AlexaApi extends VoiceApi {
@@ -42,33 +38,33 @@ export default class AlexaApi extends VoiceApi {
   isSmartScreenActiavated() {
     let appApi = new AppApi();
     appApi.checkStatus('SmartScreen').then(result => {
-      console.log("AlexaAPI: isSmartScreenActiavated result-", result);
+      console.log("AlexaAPI: isSmartScreenActiavated result-" + JSON.stringify(result[0].state.toLowerCase()));
       switch (result[0].state.toLowerCase()) {
         case "resumed":
         case "activated": break;
         default:
-          return(false);
+          return (false);
       }
       return true;
     }).catch(err => {
       console.error("AlexaAPI: isSmartScreenActiavated error-", err);
-      return(false);
+      return (false);
     });
   }
 
   enableSmartScreen() {
-    thunder.Controller.activate({callsign: 'SmartScreen'}).then(res => {
+    thunder.Controller.activate({ callsign: 'SmartScreen' }).then(res => {
       console.log("AlexaAPI: Activate SmartScreen result: " + res);
     }).catch(err => {
-      console.error("AlexaAPI: Activate SmartScreen ERROR!: ",err)
+      console.error("AlexaAPI: Activate SmartScreen ERROR!: ", err)
     })
   }
 
   disableSmartScreen() {
-    thunder.Controller.deactivate({callsign: 'SmartScreen'}).then(res => {
+    thunder.Controller.deactivate({ callsign: 'SmartScreen' }).then(res => {
       console.log("AlexaAPI: Deactivate SmartScreen result: " + res);
     }).catch(err => {
-      console.error("AlexaAPI: Deactivate SmartScreen ERROR!: ",err)
+      console.error("AlexaAPI: Deactivate SmartScreen ERROR!: ", err)
     })
   }
 
@@ -80,23 +76,31 @@ export default class AlexaApi extends VoiceApi {
     if (focused) { appApi.setFocus("SmartScreen") }
   }
 
-  reportApplicationState(app = "Menu", isRoute = false) {
+  reportApplicationState(app = "menu", isRoute = false) {
     /* retrieve 'app' matching from AlexaLauncherKeyMap. */
+    let appStateReportPayload = ApplicationStateReporter;
+    let isListedApp = false;
     for (let [key, value] of Object.entries(AlexaLauncherKeyMap)) {
-      if (isRoute && value.hasOwnProperty("route") && (value.route === app)) {
-        ApplicationStateReporter.msgPayload.event.header.value.foregroundApplication.id = key;
+      if (isRoute && value.hasOwnProperty("route") && (value.route === app.toLowerCase())) {
+        appStateReportPayload.msgPayload.event.header.value.foregroundApplication.id = key;
         if (app.toLowerCase() === "menu")
-          ApplicationStateReporter.msgPayload.event.header.value.foregroundApplication.metadata.isHome = true;
+          appStateReportPayload.msgPayload.event.header.value.foregroundApplication.metadata.isHome = true;
+        isListedApp = true;
         break;
       } else if (!isRoute && (value.callsign === app || value.url === app)) {
-        ApplicationStateReporter.msgPayload.event.header.value.foregroundApplication.id = key;
-        ApplicationStateReporter.msgPayload.event.header.value.foregroundApplication.metadata.isHome = false;
+        appStateReportPayload.msgPayload.event.header.value.foregroundApplication.id = key;
+        appStateReportPayload.msgPayload.event.header.value.foregroundApplication.metadata.isHome = false;
+        isListedApp = true;
         break;
       }
     }
-    /* Send the new app state object. */
-    console.log("Sending app statereport to Alexa:", ApplicationStateReporter);
-    this.sendVoiceMessage(ApplicationStateReporter);
+    /* Send the new app state object if its a known app. */
+    if (isListedApp) {
+      console.warn("Sending app statereport to Alexa:" + JSON.stringify(appStateReportPayload));
+      this.sendVoiceMessage(appStateReportPayload);
+    } else {
+      console.error("Alexa reportApplicationState; no match found, won't send state report.");
+    }
   }
 
   reportVolumeState(volumeLevel = undefined, muteStatus = undefined, messageId = undefined) {
@@ -121,7 +125,7 @@ export default class AlexaApi extends VoiceApi {
   //reportDeviceTimeZone(updatedTimeZone) {
   updateDeviceTimeZoneInAlexa(updatedTimeZone) {
     console.log("updateDeviceTimeZoneInAlexa sending :" + updatedTimeZone)
-    let payload = {"msgPayload":{"DeviceSettings":"Set Device Settings","values":{ "timezone": updatedTimeZone }}}
+    let payload = { "msgPayload": { "DeviceSettings": "Set Device Settings", "values": { "timezone": updatedTimeZone } } }
     this.sendVoiceMessage(payload);
   }
 
@@ -143,7 +147,7 @@ export default class AlexaApi extends VoiceApi {
   }
 
   getAlexaDeviceSettings() {
-    this.sendVoiceMessage({"msgPayload":{"DeviceSettings":"Get Device Settings"}});
+    this.sendVoiceMessage({ "msgPayload": { "DeviceSettings": "Get Device Settings" } });
   }
 
   /**
@@ -152,12 +156,12 @@ export default class AlexaApi extends VoiceApi {
   resetAVSCredentials() {
     return new Promise((resolve) => {
       Storage.set("AlexaVoiceAssitantState", "AlexaAuthPending");
-      thunder.Controller.activate({callsign: 'SmartScreen'}).then(res => {
+      thunder.Controller.activate({ callsign: 'SmartScreen' }).then(res => {
         console.log("AlexaAPI: resetAVSCredentials activating SmartScreen instance.")
       }).catch(err => {
-        console.error("AlexaAPI: resetAVSCredentials activate SmartScreen ERROR!: ",err)
+        console.error("AlexaAPI: resetAVSCredentials activate SmartScreen ERROR!: ", err)
       })
-      this.sendVoiceMessage({"msgPayload":{"event": "ResetAVS"}}).then(result => {
+      this.sendVoiceMessage({ "msgPayload": { "event": "ResetAVS" } }).then(result => {
         resolve(result)
       }).catch(err => {
         resolve(false)
@@ -169,22 +173,22 @@ export default class AlexaApi extends VoiceApi {
    * User can opt out Alexa; could be in Auth state or Some generic Alexa Error after Auth completed.
    * Return respective map so that logic can be drawn based on that.
    */
-  checkAlexaAuthStatus(){
+  checkAlexaAuthStatus() {
     if (Storage.get("AlexaVoiceAssitantState") === undefined || Storage.get("AlexaVoiceAssitantState") === null || Storage.get("AlexaVoiceAssitantState") === "AlexaAuthPending")
       return "AlexaAuthPending"; // Do not handle Alexa Related Errors; only Handle its Auth status.
     else
       return Storage.get("AlexaVoiceAssitantState"); // Return the stored value of AlexaVoiceAssitantState
   }
 
-  setAlexaAuthStatus(newState = false){
+  setAlexaAuthStatus(newState = false) {
     Storage.set("AlexaVoiceAssitantState", newState)
     if (newState === "AlexaUserDenied") {
       this.configureVoice({ "enable": false });
       /* Free up Smartscreen resources */
-      thunder.Controller.deactivate({callsign: 'SmartScreen'}).then(res => {
+      thunder.Controller.deactivate({ callsign: 'SmartScreen' }).then(res => {
         console.log("AlexaAPI: deactivated SmartScreen instance.")
       }).catch(err => {
-        console.error("AlexaAPI: deactivate SmartScreen ERROR!: ",err)
+        console.error("AlexaAPI: deactivate SmartScreen ERROR!: ", err)
       })
     } else {
       this.configureVoice({ "enable": true });
@@ -195,13 +199,13 @@ export default class AlexaApi extends VoiceApi {
   /**
    * To track playback state of Alexa Smartscreen App(AmazonMusic or anything else)
    */
-  checkAlexaSmartscreenAudioPlaybackState(){
+  checkAlexaSmartscreenAudioPlaybackState() {
     if (Storage.get("AlexaSmartscreenAudioPlaybackState") === null || Storage.get("AlexaSmartscreenAudioPlaybackState") === "null")
       return "stopped"; // Assume default state.
     else
       return Storage.get("AlexaSmartscreenAudioPlaybackState");
   }
-  setAlexaSmartscreenAudioPlaybackState(newState = false){
+  setAlexaSmartscreenAudioPlaybackState(newState = false) {
     Storage.set("AlexaSmartscreenAudioPlaybackState", newState)
     console.log("setAlexaSmartscreenAudioPlaybackState with ", newState)
   }

@@ -21,18 +21,10 @@ import { Router, Settings, Storage } from '@lightningjs/sdk';
 import HDMIApi from './HDMIApi';
 import NetflixIIDs from "../../static/data/NetflixIIDs.json";
 import HomeApi from './HomeApi';
-import { availableLanguageCodes } from '../Config/Config';
+import { availableLanguageCodes, CONFIG } from '../Config/Config';
 import AlexaApi from './AlexaApi.js';
 
-const config = {
-  host: '127.0.0.1',
-  port: 9998,
-  default: 1,
-  versions: {
-    'org.rdk.System': 2
-  }
-}
-const thunder = ThunderJS(config)
+const thunder = ThunderJS(CONFIG.thunderConfig)
 
 /**
  * Class that contains functions which commuicates with thunder API's
@@ -599,7 +591,8 @@ export default class AppApi {
       params.configuration = { "language": language };
     }
 
-    if (!preventCurrentExit && (currentApp !== "") && (currentApp !== callsign)) { //currentApp==="" means currently on residentApp | make currentApp = "residentApp" in the cache and stack
+    if (!preventCurrentExit && (currentApp !== Storage.get("selfClientName")) && (currentApp !== callsign)) {
+      //currentApp==="" means currently on residentApp | make currentApp = "residentApp" in the cache and stack
       try {
         console.log("AppAPI calling exitApp with params: " + callsign + " and exitInBackground " + currentApp + " true.")
         await this.exitApp(currentApp, true)
@@ -609,15 +602,15 @@ export default class AppApi {
       }
     }
 
-    if (currentApp === "" && callsign !== "Netflix") { //currentApp==="" means currently on residentApp | make currentApp = "residentApp" in the cache and stack | for netflix keep the splash screen visible till it launches
+    if ((currentApp === Storage.get("selfClientName")) && callsign !== "Netflix") { //currentApp==="" means currently on residentApp | make currentApp = "residentApp" in the cache and stack | for netflix keep the splash screen visible till it launches
       thunder.call('org.rdk.RDKShell', 'setVisibility', {
-        "client": "ResidentApp",
+        "client": Storage.get("selfClientName"),
         "visible": false,
       })
     }
 
     if (callsign === "Netflix") { //special case for netflix to show splash screen
-      params.behind = "ResidentApp" //to make the app launch behind resident app | app will be moved to front after first frame event is triggered
+      params.behind = Storage.get("selfClientName") //to make the app launch behind resident app | app will be moved to front after first frame event is triggered
     }
     if (JSON.stringify(params.configuration) === '{}') {
       delete params.configuration;
@@ -717,7 +710,7 @@ export default class AppApi {
             if (callsign === "Netflix") {
               console.log("AppAPI Netflix launched: hiding residentApp");
               thunder.call('org.rdk.RDKShell', 'setVisibility', {
-                "client": "ResidentApp",
+                "client": Storage.get("selfClientName"),
                 "visible": false,
               }); //if netflix splash screen was launched resident app was kept visible Netflix until app launched.
             }
@@ -774,7 +767,11 @@ export default class AppApi {
       new HDMIApi().stopHDMIInput()
       Storage.set("_currentInputMode", {});
       if (!exitInBackground) { //means resident App needs to be launched
-        this.launchResidentApp(Storage.get("selfClientName"));
+        this.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+          if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+            AlexaApi.get().reportApplicationState("menu", true);
+          }
+        });
       }
       return Promise.resolve(true);
       //check for hdmi scenario
@@ -785,7 +782,7 @@ export default class AppApi {
     }
 
     let pluginStatus, pluginState;// to check if the plugin is active, resumed, deactivated etc
-    if (callsign != "NativeApp" && !callsign.includes('application/dac.native')) {
+    if (callsign != "NativeApp" && !callsign.includes('application/dac.native') && (callsign != "FireboltApp")) {
       try {
         pluginStatus = await this.getPluginStatus(callsign);
         if (pluginStatus !== undefined) {
@@ -801,7 +798,11 @@ export default class AppApi {
     }
 
     if (!exitInBackground) { //means resident App needs to be launched
-      this.launchResidentApp(Storage.get("selfClientName"));
+      this.launchResidentApp(Storage.get("selfClientName"), Storage.get("selfClientName")).then(() => {
+        if (AlexaApi.get().checkAlexaAuthStatus() != "AlexaUserDenied") {
+          AlexaApi.get().reportApplicationState("menu", true);
+        }
+      });
     }
 
     //to hide the current app
@@ -858,7 +859,7 @@ export default class AppApi {
    * Function to launch ResidentApp explicitly(incase of special scenarios)
    * Prefer using launchApp and exitApp for ALL app launch and exit scenarios.
    */
-  async launchResidentApp(client = "ResidentApp", callsign = "ResidentApp") {
+  async launchResidentApp(client = Storage.get("selfClientName"), callsign = Storage.get("selfClientName")) {
     console.log("AppAPI launchResidentApp got Called: setting visibility, focus and moving to front the client: " + client)
     await thunder.call("org.rdk.RDKShell", "moveToFront", {
       "client": client,
@@ -881,7 +882,7 @@ export default class AppApi {
       console.error("AppAPI failed to setVisibility : ResidentApp ERROR: ", JSON.stringify(err))
     })
 
-    Storage.set("applicationType", ""); //since it's residentApp aplication type is "" | change application type to ResidentApp
+    Storage.set("applicationType", client);
   }
 
 
@@ -2110,68 +2111,6 @@ export default class AppApi {
         })
         .catch(err => {
           console.error("AppAPI monitorStatus error:", err)
-          resolve(false)
-        });
-    })
-  }
-
-  // warehouse api's
-  internalReset() {
-    return new Promise((resolve, reject) => {
-      thunder
-        .call('org.rdk.Warehouse', 'internalReset',{
-          "passPhrase": "FOR TEST PURPOSES ONLY"
-      })
-        .then(result => {
-          resolve(result)
-        })
-        .catch(err => {
-          console.error("AppAPI interalReset error:", err)
-          resolve(false)
-        });
-    })
-  }
-
-  isClean() {
-    return new Promise((resolve, reject) => {
-      thunder
-        .call('org.rdk.Warehouse', 'isClean')
-        .then(result => {
-          resolve(result)
-        })
-        .catch(err => {
-          console.error("AppAPI isClean error:", err)
-          resolve(false)
-        });
-    })
-  }
-
-  lightReset() {
-    return new Promise((resolve, reject) => {
-      thunder
-        .call('org.rdk.Warehouse', 'lightReset')
-        .then(result => {
-          resolve(result)
-        })
-        .catch(err => {
-          console.error("AppAPI lightReset error:", err)
-          resolve(false)
-        });
-    })
-  }
-
-  resetDevice() {
-    return new Promise((resolve, reject) => {
-      thunder
-        .call('org.rdk.Warehouse', 'resetDevice',{
-          "suppressReboot": false,
-          "resetType": "USERFACTORY"
-      })
-        .then(result => {
-          resolve(result)
-        })
-        .catch(err => {
-          console.error("AppAPI resetDevice error:", err)
           resolve(false)
         });
     })

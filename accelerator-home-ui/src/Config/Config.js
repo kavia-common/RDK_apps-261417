@@ -42,7 +42,6 @@ const language = {
     fontSrc: 'Play/Play-Regular.ttf',
     font: 'Play'
   },
-
 }
 
 export const availableLanguages = ['English', 'Spanish'];

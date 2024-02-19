@@ -16,7 +16,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  **/
-import { Lightning, Language, Router } from '@lightningjs/sdk'
+import { Lightning, Language, Router, Settings } from '@lightningjs/sdk'
 import { COLORS } from './../colors/Colors'
 import { CONFIG } from '../Config/Config'
 import AppApi from '../api/AppApi.js';
@@ -26,12 +26,8 @@ import RCApi from '../api/RemoteControl';
 
 var appApi = new AppApi();
 var bluetoothApi = new BluetoothApi();
-const config = {
-    host: '127.0.0.1',
-    port: 9998,
-    default: 1,
-}
-const _thunder = ThunderJS(config)
+
+const _thunder = ThunderJS(CONFIG.thunderConfig)
 let onStatusCBhandle = null;
 
 export default class RCInformationScreen extends Lightning.Component {
